@@ -1,0 +1,25 @@
+# 云之家 API sidecar：内装 @yunzhijia/cli，对外暴露类型化 HTTP 端点
+FROM node:20-slim
+
+WORKDIR /app
+
+# 预装 CLI（全局，进 PATH，供 spawn 调用）
+RUN npm install -g @yunzhijia/cli
+
+# 依赖（仅生产）
+COPY package.json ./
+RUN npm install --omit=dev
+
+# 应用代码
+COPY src ./src
+
+ENV PORT=8787
+EXPOSE 8787
+
+# 以非 root 运行；登录态位于 /home/node/.yzj-cli（由 compose 挂卷持久化）
+USER node
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||8787)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
+CMD ["node", "src/index.js"]

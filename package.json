@@ -1,0 +1,17 @@
+{
+  "name": "yunzhijia-api",
+  "version": "0.1.0",
+  "description": "Typed HTTP API sidecar wrapping @yunzhijia/cli (yzj-cli), for n8n and other services to call Yunzhijia capabilities over HTTP.",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  },
+  "license": "MIT"
+}

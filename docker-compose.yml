@@ -1,0 +1,17 @@
+services:
+  yzj-api:
+    build: .
+    container_name: yunzhijia-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    # 仅绑定回环地址：宿主机/同机容器可访问，不暴露到局域网/公网。
+    # 若 n8n 在另一个 compose 项目里，可改为加入共享 external network 并去掉 ports。
+    ports:
+      - "127.0.0.1:8787:8787"
+    volumes:
+      # 持久化 CLI 登录态（config + 凭据），容器重建不丢登录
+      - yzj_data:/home/node/.yzj-cli
+
+volumes:
+  yzj_data:
