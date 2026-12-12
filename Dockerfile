@@ -12,6 +12,7 @@ RUN npm install --omit=dev
 
 # 应用代码
 COPY src ./src
+COPY public ./public
 
 ENV PORT=8787
 EXPOSE 8787

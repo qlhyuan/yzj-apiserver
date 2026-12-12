@@ -134,4 +134,4 @@ function execCli(commandArgs, opts = {}) {
   });
 }
 
-module.exports = { execCli, EXIT_TO_HTTP };
+module.exports = { execCli, EXIT_TO_HTTP, entry };

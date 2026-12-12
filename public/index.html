@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>云之家 API · 登录</title>
+  <style>
+    :root { --brand:#2f6bff; --ok:#16a34a; --err:#dc2626; --bg:#f5f7fb; --card:#fff; --muted:#6b7280; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif; background:var(--bg); color:#111827; display:flex; min-height:100vh; align-items:center; justify-content:center; }
+    .card { background:var(--card); border-radius:16px; box-shadow:0 8px 30px rgba(0,0,0,.08); padding:36px 40px; width:min(560px,92vw); }
+    h1 { margin:0 0 6px; font-size:22px; }
+    p.sub { margin:0 0 24px; color:var(--muted); font-size:14px; }
+    button { background:var(--brand); color:#fff; border:0; border-radius:10px; padding:12px 22px; font-size:15px; cursor:pointer; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    button.ghost { background:#e5e7eb; color:#111827; margin-left:10px; }
+    .code { font-size:34px; letter-spacing:4px; font-weight:700; margin:14px 0; font-family:ui-monospace,Consolas,monospace; }
+    a.link { color:var(--brand); word-break:break-all; font-size:13px; }
+    .status { margin-top:18px; font-size:14px; }
+    .status.ok { color:var(--ok); font-weight:600; }
+    .status.err { color:var(--err); }
+    pre { background:#0f172a; color:#e2e8f0; border-radius:10px; padding:12px; font-size:12px; max-height:160px; overflow:auto; margin-top:16px; }
+    .hidden { display:none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>云之家 API 登录</h1>
+    <p class="sub">点击后将发起设备码授权并跳转到云之家认证页，完成授权后本页自动刷新状态。</p>
+
+    <div>
+      <button id="startBtn">开始登录并跳转认证页</button>
+      <button id="openBtn" class="ghost hidden">重新打开认证页</button>
+    </div>
+
+    <div id="codeBox" class="hidden">
+      <div style="margin-top:20px;color:var(--muted);font-size:13px;">授权码（如认证页要求输入）</div>
+      <div class="code" id="codeVal">-</div>
+      <a class="link" id="urlVal" href="#" target="_blank" rel="noopener"></a>
+    </div>
+
+    <div class="status" id="status">尚未登录</div>
+    <pre id="log" class="hidden"></pre>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let pollTimer = null;
+    let lastUrl = null;
+
+    async function api(path, opts) {
+      const r = await fetch(path, opts);
+      return r.json();
+    }
+
+    function render(s) {
+      if (s.url) {
+        lastUrl = s.url;
+        $('codeBox').classList.remove('hidden');
+        $('codeVal').textContent = s.code || '(见链接)';
+        $('urlVal').textContent = s.url;
+        $('urlVal').href = s.url;
+        $('openBtn').classList.remove('hidden');
+      }
+      $('log').textContent = (s.lines || []).join('\n');
+      $('log').classList.toggle('hidden', !(s.lines || []).length);
+
+      const st = $('status');
+      st.className = 'status';
+      if (s.loggedIn) { st.textContent = '✅ 登录成功，可关闭本页'; st.classList.add('ok'); stopPoll(); }
+      else if (s.error) { st.textContent = '❌ ' + s.error; st.classList.add('err'); stopPoll(); }
+      else if (s.running) { st.textContent = '⏳ 等待你在认证页完成授权…'; }
+      else if (s.url) { st.textContent = '登录会话已结束（未确认成功），可重新开始'; }
+      $('startBtn').disabled = !!s.running;
+    }
+
+    function stopPoll() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
+    function startPoll() {
+      stopPoll();
+      pollTimer = setInterval(async () => {
+        try { render(await api('/login/status')); } catch (e) { /* 忽略瞬时错误 */ }
+      }, 2000);
+    }
+
+    $('startBtn').onclick = async () => {
+      $('startBtn').disabled = true;
+      const s = await api('/login/start', { method: 'POST' });
+      render(s);
+      // 跳转到云之家认证页（新标签，避免丢失本页轮询）
+      if (s.url) window.open(s.url, '_blank');
+      startPoll();
+    };
+    $('openBtn').onclick = () => { if (lastUrl) window.open(lastUrl, '_blank'); };
+
+    // 初始状态
+    (async () => {
+      const s = await api('/login/status');
+      render(s);
+      if (s.running) startPoll();
+    })();
+  </script>
+</body>
+</html>

@@ -31,6 +31,16 @@ docker compose exec yzj-api yzj-cli whoami   # 验证
 
 服务监听 `127.0.0.1:8787`（仅回环，不暴露公网）。
 
+## 登录网页（浏览器引导，替代 docker exec）
+
+不想进容器敲命令时，直接用内置登录页：
+
+1. 浏览器打开 `http://127.0.0.1:8787/`（容器映射端口后）
+2. 点「开始登录并跳转认证页」→ 服务端发起 `yzj-cli auth login --device`，并**自动新标签打开云之家认证页**（URL 内已带授权码）
+3. 在认证页完成授权后，本页轮询 `/login/status` 自动显示「登录成功」
+
+对应接口（无需 Bearer，仅作引导）：`POST /login/start`、`GET /login/status`。
+
 ## 认证
 
 所有 `/v1/*` 端点需请求头：
