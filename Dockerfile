@@ -17,6 +17,10 @@ COPY public ./public
 ENV PORT=8787
 EXPOSE 8787
 
+# 预创建 CLI 目录并赋予 node 所有权：命名卷首次初始化会继承此属主，
+# 避免挂卷后 root 属主导致 node 用户无法写入登录态与 api-key
+RUN mkdir -p /home/node/.yzj-cli && chown -R node:node /home/node/.yzj-cli
+
 # 以非 root 运行；登录态位于 /home/node/.yzj-cli（由 compose 挂卷持久化）
 USER node
 
