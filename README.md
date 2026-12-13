@@ -22,7 +22,9 @@
 
 ```bash
 # 方式一（推荐）：直接编辑 docker-compose.yml 中 environment 段（无需 .env 文件）
-docker compose up -d --build
+# 镜像已发布到阿里云：registry.cn-hangzhou.aliyuncs.com/qlhyuan/yunzhijia-api:latest
+docker compose pull
+docker compose up -d
 
 # 首次登录（设备码，容器无浏览器）
 docker compose exec yzj-api yzj-cli auth login --device
