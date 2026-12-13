@@ -21,6 +21,12 @@
     .status.err { color:var(--err); }
     pre { background:#0f172a; color:#e2e8f0; border-radius:10px; padding:12px; font-size:12px; max-height:160px; overflow:auto; margin-top:16px; }
     .hidden { display:none; }
+    hr { border:0; border-top:1px solid #e5e7eb; margin:24px 0; }
+    h2 { font-size:16px; margin:0 0 6px; }
+    .keyrow { display:flex; gap:8px; align-items:center; margin-top:12px; }
+    input#keyValue { flex:1; font-family:ui-monospace,Consolas,monospace; font-size:13px; padding:10px 12px; border:1px solid #d1d5db; border-radius:8px; background:#f9fafb; }
+    .hint { color:var(--muted); font-size:12px; margin-top:10px; word-break:break-all; }
+    code { font-family:ui-monospace,Consolas,monospace; background:#eef2ff; padding:2px 6px; border-radius:6px; }
   </style>
 </head>
 <body>
@@ -41,6 +47,22 @@
 
     <div class="status" id="status">尚未登录</div>
     <pre id="log" class="hidden"></pre>
+
+    <!-- API 密钥：登录成功后展示 -->
+    <div id="keySection" class="hidden">
+      <hr />
+      <h2>API 访问密钥</h2>
+      <p class="sub">为 <code>/v1/*</code> 接口生成 Bearer Token，密钥将写入持久卷文件，服务重启不丢失。</p>
+      <p id="keyCurrent" class="hidden" style="margin:8px 0;color:var(--ok);font-size:13px;">当前已设置：<code id="keyMasked"></code></p>
+      <button id="genBtn">生成新密钥</button>
+      <div id="keyResult" class="hidden">
+        <div class="keyrow">
+          <input id="keyValue" readonly />
+          <button id="copyBtn" class="ghost">复制</button>
+        </div>
+        <p class="hint">⚠️ 请立即复制保存，明文仅显示这一次。生成新密钥会使旧密钥立刻失效。<br />文件路径：<span id="keyFile" style="font-family:ui-monospace,Consolas,monospace;"></span></p>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -67,7 +89,7 @@
 
       const st = $('status');
       st.className = 'status';
-      if (s.loggedIn) { st.textContent = '✅ 登录成功，可关闭本页'; st.classList.add('ok'); stopPoll(); }
+      if (s.loggedIn) { st.textContent = '✅ 登录成功，可关闭本页'; st.classList.add('ok'); stopPoll(); showKeySection(); }
       else if (s.error) { st.textContent = '❌ ' + s.error; st.classList.add('err'); stopPoll(); }
       else if (s.running) { st.textContent = '⏳ 等待你在认证页完成授权…'; }
       else if (s.url) { st.textContent = '登录会话已结束（未确认成功），可重新开始'; }
@@ -91,6 +113,51 @@
       startPoll();
     };
     $('openBtn').onclick = () => { if (lastUrl) window.open(lastUrl, '_blank'); };
+
+    // --- API 密钥 ---
+    let keyRevealed = false;
+    function showKeySection() {
+      $('keySection').classList.remove('hidden');
+      if (!keyRevealed) {
+        keyRevealed = true;
+        refreshKey();
+      }
+    }
+    async function refreshKey() {
+      try {
+        const r = await api('/config/api-key');
+        if (r.set) {
+          $('keyCurrent').classList.remove('hidden');
+          $('keyMasked').textContent = r.masked || '';
+        } else {
+          $('keyCurrent').classList.add('hidden');
+        }
+      } catch (_e) { /* 忽略 */ }
+    }
+    $('genBtn').onclick = async () => {
+      $('genBtn').disabled = true;
+      try {
+        const r = await api('/config/api-key/generate', { method: 'POST' });
+        $('keyValue').value = r.key;
+        $('keyFile').textContent = r.file || '';
+        $('keyResult').classList.remove('hidden');
+        refreshKey();
+      } finally {
+        $('genBtn').disabled = false;
+      }
+    };
+    $('copyBtn').onclick = async () => {
+      const v = $('keyValue').value;
+      if (!v) return;
+      try {
+        await navigator.clipboard.writeText(v);
+        $('copyBtn').textContent = '已复制 ✓';
+        setTimeout(() => { $('copyBtn').textContent = '复制'; }, 1500);
+      } catch (_e) {
+        $('keyValue').select();
+        document.execCommand && document.execCommand('copy');
+      }
+    };
 
     // 初始状态
     (async () => {

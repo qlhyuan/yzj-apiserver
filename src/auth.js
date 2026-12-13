@@ -2,12 +2,15 @@
 
 /**
  * Bearer Token 认证中间件（fail-closed）。
- * - 未设置 YZJ_API_KEY 且未显式 YZJ_ALLOW_NO_AUTH=1 时，拒绝所有 /v1 请求。
- * - 设置后要求 Authorization: Bearer <YZJ_API_KEY>。
+ * - 当前密钥来自 apiKey 模块（网页生成写入的文件优先，其次环境变量 YZJ_API_KEY）。
+ * - 无任何密钥且未显式 YZJ_ALLOW_NO_AUTH=1 时，拒绝所有 /v1 请求。
+ * - 有密钥时要求 Authorization: Bearer <key>。
  */
 
+const { getCurrentKey } = require('./apiKey');
+
 function requireAuth(req, res, next) {
-  const key = process.env.YZJ_API_KEY;
+  const key = getCurrentKey();
   const allowNoAuth = process.env.YZJ_ALLOW_NO_AUTH === '1';
 
   if (!key) {
@@ -15,8 +18,8 @@ function requireAuth(req, res, next) {
     return res.status(503).json({
       error: {
         type: 'config_error',
-        message: '服务端未配置 YZJ_API_KEY，且未开启 YZJ_ALLOW_NO_AUTH',
-        hint: '设置环境变量 YZJ_API_KEY 后重启；仅本地调试可设 YZJ_ALLOW_NO_AUTH=1',
+        message: '服务端未配置 API 访问密钥，且未开启 YZJ_ALLOW_NO_AUTH',
+        hint: '在登录页点击「生成密钥」，或设置环境变量 YZJ_API_KEY；仅本地调试可设 YZJ_ALLOW_NO_AUTH=1',
       },
     });
   }
@@ -28,7 +31,7 @@ function requireAuth(req, res, next) {
       error: {
         type: 'unauthorized',
         message: '缺少或错误的 Bearer Token',
-        hint: '请求头需为 Authorization: Bearer <YZJ_API_KEY>',
+        hint: '请求头需为 Authorization: Bearer <API 访问密钥>（在登录页生成）',
       },
     });
   }

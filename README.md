@@ -41,15 +41,26 @@ docker compose exec yzj-api yzj-cli whoami   # 验证
 
 对应接口（无需 Bearer，仅作引导）：`POST /login/start`、`GET /login/status`。
 
+登录成功后，本页会展示**生成 API 访问密钥**的区域（见下）。
+
 ## 认证
 
 所有 `/v1/*` 端点需请求头：
 
 ```
-Authorization: Bearer <YZJ_API_KEY>
+Authorization: Bearer <API 访问密钥>
 ```
 
-`/health` 无需鉴权（供探活）。未配置 `YZJ_API_KEY` 时服务对 `/v1` 直接返回 503（fail-closed）；仅本地调试可设 `YZJ_ALLOW_NO_AUTH=1`。
+密钥有两种来源（**文件优先于环境变量**）：
+
+1. **网页生成（推荐）**：登录成功后在登录页点击「生成密钥」，服务端生成随机串写入持久卷 `~/.yzj-cli/api-key`（容器重启不丢），页面一次性明文展示，可复制。
+2. **环境变量**：在 `.env` 设置 `YZJ_API_KEY`（无密钥文件时生效）。
+
+生成/查询接口（无需 Bearer，仅回环可达）：`POST /config/api-key/generate`（生成并写文件，返回明文）、`GET /config/api-key`（返回是否已设置与掩码）。
+
+> ⚠️ 安全：`/config/api-key/generate` 与登录接口本身无鉴权，依赖服务**仅绑定 `127.0.0.1`**、不暴露公网。切勿将端口开放到不可信网络。
+
+`/health` 无需鉴权（供探活）。未配置任何密钥时服务对 `/v1` 直接返回 503（fail-closed）；仅本地调试可设 `YZJ_ALLOW_NO_AUTH=1`。
 
 ## 端点一览（类型化）
 
@@ -116,7 +127,7 @@ Authorization: Bearer <YZJ_API_KEY>
 
 - Method/URL：如 `GET http://host.docker.internal:8787/v1/contact/users/search?keyword=张三`
   （n8n 与 sidecar 同机 Docker 时用 `host.docker.internal`；同 compose 网络时用服务名）
-- Headers：`Authorization: Bearer <YZJ_API_KEY>`
+- Headers：`Authorization: Bearer <API 访问密钥>`
 - 响应即 `{ data }`，直接用表达式取 `data`。
 
 ## 本地开发（不用 Docker）
