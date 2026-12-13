@@ -9,10 +9,17 @@
 const { spawn } = require('child_process');
 const { entry } = require('./cli');
 
-// yzj-cli 首次运行会打印 .pak 二进制下载地址，这不是认证页，需过滤掉
-const NON_AUTH_URL_RE = /\.(pak|zip|tar|tgz|gz|bin|exe|dmg)(\?|$)/i;
+// 认证页必然在云之家域名下；用域名白名单 + 文件后缀排除，
+// 避免误抓 .pak 下载地址或报错文案里的示例 URL（如 http://your-proxy:port）
+const DOWNLOAD_EXT_RE = /\.(pak|zip|tar|tgz|gz|bin|exe|dmg)(\?|$)/i;
 function isAuthUrl(u) {
-  return !!u && !NON_AUTH_URL_RE.test(u) && !/\/mixed\/yzj-cli\//.test(u);
+  if (!u || DOWNLOAD_EXT_RE.test(u)) return false;
+  try {
+    const host = new URL(u).hostname;
+    return host === 'yunzhijia.com' || host.endsWith('.yunzhijia.com');
+  } catch (_) {
+    return false;
+  }
 }
 
 const state = {
