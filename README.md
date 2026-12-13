@@ -21,7 +21,7 @@
 ## 快速开始
 
 ```bash
-cp .env.example .env        # 编辑 YZJ_API_KEY 为长随机串
+# 方式一（推荐）：直接编辑 docker-compose.yml 中 environment 段（无需 .env 文件）
 docker compose up -d --build
 
 # 首次登录（设备码，容器无浏览器）
@@ -30,6 +30,8 @@ docker compose exec yzj-api yzj-cli whoami   # 验证
 ```
 
 服务监听 `127.0.0.1:8787`（仅回环，不暴露公网）。
+
+> 环境变量已内联到 `docker-compose.yml` 的 `environment:` 段，不再依赖外部 `.env`。无浏览器环境下推荐下面“登录网页”一次性完成登录 + 生成密钥。
 
 ## 登录网页（浏览器引导，替代 docker exec）
 
@@ -51,10 +53,11 @@ docker compose exec yzj-api yzj-cli whoami   # 验证
 Authorization: Bearer <API 访问密钥>
 ```
 
-密钥有两种来源（**文件优先于环境变量**）：
+密钥有三种来源（**优先级从高到低：密钥文件 > compose 内联 YZJ_API_KEY > shell 环境变量**）：
 
 1. **网页生成（推荐）**：登录成功后在登录页点击「生成密钥」，服务端生成随机串写入持久卷 `~/.yzj-cli/api-key`（容器重启不丢），页面一次性明文展示，可复制。
-2. **环境变量**：在 `.env` 设置 `YZJ_API_KEY`（无密钥文件时生效）。
+2. **docker-compose 内联**：`docker-compose.yml` 的 `environment.YZJ_API_KEY` 直接填固定值（无密钥文件时生效）。
+3. **shell 环境变量**：本地开发直接 `YZJ_API_KEY=xxx node src/index.js`。
 
 生成/查询接口（无需 Bearer，仅回环可达）：`POST /config/api-key/generate`（生成并写文件，返回明文）、`GET /config/api-key`（返回是否已设置与掩码）。
 

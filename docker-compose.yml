@@ -3,14 +3,30 @@ services:
     build: .
     container_name: yunzhijia-api
     restart: unless-stopped
-    env_file:
-      - .env
+    # 环境变量：直接在此设置，无需外部 .env 文件。
+    # 留空 "" 等同于未设置（代码内部会走默认/回退分支）。
+    environment:
+      # 监听端口
+      PORT: "8787"
+      # API 访问密钥：推荐留空，登录成功后在网页点「生成密钥」，
+      # 会写入持久卷 ~/.yzj-cli/api-key（重启不丢）；如需固定密钥可直接填入。
+      YZJ_API_KEY: ""
+      # 可选：覆盖密钥文件路径（默认 ~/.yzj-cli/api-key）
+      YZJ_API_KEY_FILE: ""
+      # 可选：yzj-cli 可执行文件/run.js 的绝对路径；留空则自动通过 npm root -g 定位
+      YZJ_CLI_PATH: ""
+      # 可选：CLI profile（对应 yzj-cli --profile）
+      YZJ_PROFILE: "default"
+      # 可选：覆盖 API 端点（仅 HTTPS）；留空用 CLI 默认端点
+      YZJ_ENDPOINT: ""
+      # 仅本地调试用：设为 "1" 时允许不带 Bearer Token 访问（生产切勿开启）
+      YZJ_ALLOW_NO_AUTH: "0"
     # 仅绑定回环地址：宿主机/同机容器可访问，不暴露到局域网/公网。
     # 若 n8n 在另一个 compose 项目里，可改为加入共享 external network 并去掉 ports。
     ports:
       - "127.0.0.1:8787:8787"
     volumes:
-      # 持久化 CLI 登录态（config + 凭据），容器重建不丢登录
+      # 持久化 CLI 登录态与 API 密钥（config + 凭据 + api-key），容器重建不丢
       - yzj_data:/home/node/.yzj-cli
 
 volumes:
