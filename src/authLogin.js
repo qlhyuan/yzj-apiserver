@@ -9,6 +9,12 @@
 const { spawn } = require('child_process');
 const { entry } = require('./cli');
 
+// yzj-cli 首次运行会打印 .pak 二进制下载地址，这不是认证页，需过滤掉
+const NON_AUTH_URL_RE = /\.(pak|zip|tar|tgz|gz|bin|exe|dmg)(\?|$)/i;
+function isAuthUrl(u) {
+  return !!u && !NON_AUTH_URL_RE.test(u) && !/\/mixed\/yzj-cli\//.test(u);
+}
+
 const state = {
   running: false,
   loggedIn: false,
@@ -24,10 +30,10 @@ function pushLine(text) {
   if (!clean) return;
   state.lines.push(clean);
   if (state.lines.length > 200) state.lines.shift();
-  // 解析认证页 URL（设备码流程打印在 stderr）
+  // 解析认证页 URL（设备码流程打印在 stderr）；排除 CLI 自举的二进制下载地址
   if (!state.url) {
     const m = clean.match(/https?:\/\/[^\s]+/);
-    if (m) state.url = m[0];
+    if (m && isAuthUrl(m[0])) state.url = m[0];
   }
   // 解析授权码：优先 URL 内 code=，其次 “授权码：XXX”
   if (!state.code) {

@@ -1,6 +1,12 @@
 # 云之家 API sidecar：内装 @yunzhijia/cli，对外暴露类型化 HTTP 端点
 FROM node:20-slim
 
+# yzj-cli 的 npm 包只是引导器，首次运行会用 curl 下载本体二进制；
+# slim 镜像默认无 curl，缺之则报 spawnSync curl ENOENT，登录流程无法启动
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl \
+ && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 # 预装 CLI（全局，进 PATH，供 spawn 调用）
